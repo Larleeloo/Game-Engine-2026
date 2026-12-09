@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# GLFW: each of us drops our own copy into glfw-libraries/ (see
+# glfw-libraries/HOW-TO-ADD-GLFW.md), so Git leaves everything in that folder
+# alone except the how-to file.
+**/glfw-libraries/*
+!**/glfw-libraries/HOW-TO-ADD-GLFW.md

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GLFW property sheet: makes the project use the GLFW files in the
+  glfw-libraries folder next to this file (see glfw-libraries\HOW-TO-ADD-GLFW.md).
+
+  Every path here is relative to this file, so it works wherever the repository
+  is cloned, with no system PATH, environment variables or absolute paths.
+
+  To give another project in this solution GLFW too: View > Property Manager,
+  right-click that project > Add Existing Property Sheet > pick this file.
+-->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ImportGroup Label="PropertySheets" />
+  <PropertyGroup Label="UserMacros">
+    <!-- The folder you drop GLFW into. -->
+    <GlfwDir>$(MSBuildThisFileDirectory)glfw-libraries\</GlfwDir>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!--
+      The GLFW download has a lib-vcXXXX folder for each Visual Studio version.
+      This project builds with Visual Studio 2026 (toolset v145), so it uses
+      lib-vc2026, falling back to lib-vc2022 for GLFW 3.4 and older, which have
+      no lib-vc2026 folder.
+    -->
+    <GlfwLibFolder>lib-vc2026</GlfwLibFolder>
+    <GlfwLibraryDirs>$(GlfwDir)lib-vc2026;$(GlfwDir)lib-vc2022</GlfwLibraryDirs>
+    <!-- Visual Studio 2022 (v143) can't link libraries built by Visual Studio 2026. -->
+    <GlfwLibFolder Condition="'$(PlatformToolset)' == 'v143'">lib-vc2022</GlfwLibFolder>
+    <GlfwLibraryDirs Condition="'$(PlatformToolset)' == 'v143'">$(GlfwDir)lib-vc2022</GlfwLibraryDirs>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(GlfwDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(GlfwLibraryDirs);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!--
+        glfw3.lib:    GLFW as a static library, built into the .exe, so there is
+                      no DLL to copy around. It's the build for the Multi-threaded
+                      DLL runtime (/MD, /MDd), which is what this project uses.
+        opengl32.lib: Windows' OpenGL functions (glClear and friends).
+      -->
+      <AdditionalDependencies>glfw3.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(UseDebugLibraries)' == 'true'">
+    <Link>
+      <!--
+        glfw3.lib is a release build. GLFW supports linking it into Debug builds,
+        but it asks for the release C runtime (msvcrt.lib), which makes the linker
+        warn "LNK4098: defaultlib 'MSVCRT' conflicts with use of other libs".
+        Skipping msvcrt.lib in Debug builds makes GLFW use the debug runtime like
+        the rest of the program.
+      -->
+      <IgnoreSpecificDefaultLibraries>msvcrt.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <BuildMacro Include="GlfwDir">
+      <Value>$(GlfwDir)</Value>
+    </BuildMacro>
+  </ItemGroup>
+
+  <!--
+    Stops the build with a clear message when the GLFW files are missing or in
+    the wrong place, instead of a pile of "cannot open include file" or
+    "cannot open file 'glfw3.lib'" errors. It looks at the folder on every build,
+    so it always sees what is in glfw-libraries right now.
+  -->
+  <Target Name="CheckGlfwLibraries" BeforeTargets="ClCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_GlfwHelp>Download the 64-bit Windows binaries from https://www.glfw.org/download and drag the 'include' and '$(GlfwLibFolder)' folders from inside the download into $(GlfwDir) (see glfw-libraries\HOW-TO-ADD-GLFW.md).</_GlfwHelp>
+    </PropertyGroup>
+    <ItemGroup>
+      <_GlfwLibraryDir Include="$(GlfwLibraryDirs)" />
+      <_GlfwLibraryFound Include="@(_GlfwLibraryDir->'%(Identity)\glfw3.lib')" Condition="Exists('%(_GlfwLibraryDir.Identity)\glfw3.lib')" />
+      <!-- Catches the whole download folder (e.g. glfw-3.5.1.bin.WIN64) dropped in as-is. -->
+      <_GlfwNestedHeader Include="$(GlfwDir)**\include\GLFW\glfw3.h" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(GlfwDir)include\GLFW\glfw3.h') and '@(_GlfwNestedHeader)' != ''"
+           Text="GLFW is in a subfolder of glfw-libraries (found @(_GlfwNestedHeader->'%(FullPath)', ' and ')). Move the 'include' and '$(GlfwLibFolder)' folders from there directly into $(GlfwDir)" />
+    <Error Condition="!Exists('$(GlfwDir)include\GLFW\glfw3.h') and '@(_GlfwNestedHeader)' == ''"
+           Text="GLFW headers not found: $(GlfwDir)include\GLFW\glfw3.h does not exist. $(_GlfwHelp)" />
+    <Error Condition="'@(_GlfwLibraryFound)' == ''"
+           Text="GLFW library not found: there is no glfw3.lib in @(_GlfwLibraryDir, ' or '). $(_GlfwHelp)" />
+  </Target>
+</Project>
