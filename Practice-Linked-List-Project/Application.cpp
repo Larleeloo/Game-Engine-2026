@@ -12,10 +12,7 @@ int main()
     std::cout << "Hello Larson!\n";
     std::cout << "Another, commit!\n";
 
-    Renderer test;
-    test.run();
-
-    return 0;
+    return Renderer::run();
 
 }
 
