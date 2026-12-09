@@ -367,3 +367,6 @@ FodyWeavers.xsd
 # alone except the how-to file.
 **/glfw-libraries/*
 !**/glfw-libraries/HOW-TO-ADD-GLFW.md
+
+# glad.c
+**/Practice-Linked-List-Project/glad.c
