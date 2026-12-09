@@ -30,7 +30,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(GlfwDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(GlfwDir)include;$(GlfwDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>$(GlfwLibraryDirs);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -60,7 +60,6 @@
       <Value>$(GlfwDir)</Value>
     </BuildMacro>
   </ItemGroup>
-
   <!--
     Stops the build with a clear message when the GLFW files are missing or in
     the wrong place, instead of a pile of "cannot open include file" or
@@ -77,11 +76,8 @@
       <!-- Catches the whole download folder (e.g. glfw-3.5.1.bin.WIN64) dropped in as-is. -->
       <_GlfwNestedHeader Include="$(GlfwDir)**\include\GLFW\glfw3.h" />
     </ItemGroup>
-    <Error Condition="!Exists('$(GlfwDir)include\GLFW\glfw3.h') and '@(_GlfwNestedHeader)' != ''"
-           Text="GLFW is in a subfolder of glfw-libraries (found @(_GlfwNestedHeader->'%(FullPath)', ' and ')). Move the 'include' and '$(GlfwLibFolder)' folders from there directly into $(GlfwDir)" />
-    <Error Condition="!Exists('$(GlfwDir)include\GLFW\glfw3.h') and '@(_GlfwNestedHeader)' == ''"
-           Text="GLFW headers not found: $(GlfwDir)include\GLFW\glfw3.h does not exist. $(_GlfwHelp)" />
-    <Error Condition="'@(_GlfwLibraryFound)' == ''"
-           Text="GLFW library not found: there is no glfw3.lib in @(_GlfwLibraryDir, ' or '). $(_GlfwHelp)" />
+    <Error Condition="!Exists('$(GlfwDir)include\GLFW\glfw3.h') and '@(_GlfwNestedHeader)' != ''" Text="GLFW is in a subfolder of glfw-libraries (found @(_GlfwNestedHeader->'%(FullPath)', ' and ')). Move the 'include' and '$(GlfwLibFolder)' folders from there directly into $(GlfwDir)" />
+    <Error Condition="!Exists('$(GlfwDir)include\GLFW\glfw3.h') and '@(_GlfwNestedHeader)' == ''" Text="GLFW headers not found: $(GlfwDir)include\GLFW\glfw3.h does not exist. $(_GlfwHelp)" />
+    <Error Condition="'@(_GlfwLibraryFound)' == ''" Text="GLFW library not found: there is no glfw3.lib in @(_GlfwLibraryDir, ' or '). $(_GlfwHelp)" />
   </Target>
 </Project>
