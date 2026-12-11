@@ -10,6 +10,25 @@
 // Using this as a testbed for now. Will need to refactor this at some point to make this more modular.
 namespace Renderer
 {
+
+    const char* vert_shader_src =
+        "#version 330 core\n"
+        "layout (location = 0) in vec3 aPos;\n"
+        "void main()\n"
+        "{\n"
+        "gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+        "}\0";
+
+
+    const char* frag_shader_src =
+        "#version 330 core\n"
+        "out vec4 frag_color;\n"
+        "void main()\n"
+        "{\n"
+        "frag_color = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
+        "}\0";
+
+
     void fb_size_callback(GLFWwindow* window, int width, int height)
     {
         glViewport(0, 0, width, height);
@@ -26,16 +45,16 @@ namespace Renderer
 
         if (window == NULL)
         {
-            std::cout << "failed to create GLFW window" << std::endl;
+            std::cout << "Failed to create GLFW window" << std::endl;
             glfwTerminate();
-            return { NULL, E_WINDOW_CREATION};
+            return { NULL, E_WINDOW_CREATION };
         }
         glfwMakeContextCurrent(window);
 
         if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
         {
             std::cout << "Failed to init GLAD" << std::endl;
-            return { NULL, E_GLAD_INIT};
+            return { NULL, E_GLAD_INIT };
         }
 
         glViewport(0, 0, 1280, 720);
@@ -52,6 +71,59 @@ namespace Renderer
         GLFWwindow* window = std::get<0>(res);
         if (window == NULL) return std::get<1>(res);
 
+
+        float verts[] = {
+
+            -0.5f, -0.5f, 0.0f,
+            0.5f, -0.5f, 0.0f,
+            0.0f, 0.5f, 0.5f
+        };
+
+        // Setup shaders, compile and link
+        unsigned int vert_shader;
+        vert_shader = glCreateShader(GL_VERTEX_SHADER);
+        glShaderSource(vert_shader, 1, &vert_shader_src, NULL);
+        glCompileShader(vert_shader);
+
+        int sucess;
+        glGetShaderiv(vert_shader, GL_COMPILE_STATUS, &sucess);
+        if (!sucess) std::cout << "Vert shader compilation failed" << std::endl;
+
+        unsigned int frag_shader;
+        frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
+        glShaderSource(frag_shader, 1, &frag_shader_src, NULL);
+        glCompileShader(frag_shader);
+
+        glGetShaderiv(frag_shader, GL_COMPILE_STATUS, &sucess);
+        if (!sucess) std::cout << "frag shader compilation failed" << std::endl;
+
+        unsigned int shader_prg;
+        shader_prg = glCreateProgram();
+        glAttachShader(shader_prg, vert_shader);
+        glAttachShader(shader_prg, frag_shader);
+        glLinkProgram(shader_prg);
+
+        glGetProgramiv(shader_prg, GL_LINK_STATUS, &sucess);
+        if (!sucess) std::cout << "shader link failed" << std::endl;
+
+        glDeleteShader(vert_shader);
+        glDeleteShader(frag_shader);
+
+        unsigned int VAO, VBO;
+        glGenVertexArrays(1, &VAO);
+        glGenBuffers(1, &VBO);
+
+        glBindVertexArray(VAO);
+
+        glBindBuffer(GL_ARRAY_BUFFER, VBO);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+        glEnableVertexAttribArray(0);
+
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glBindVertexArray(0);
+
         // ------ START OF LOOP ------ //
 
         while (!glfwWindowShouldClose(window))
@@ -64,8 +136,13 @@ namespace Renderer
             glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
 
-            glfwPollEvents();
+            glUseProgram(shader_prg);
+            glBindVertexArray(VAO);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+
             glfwSwapBuffers(window);
+            glfwPollEvents();
+            
 
         }
 
@@ -74,6 +151,8 @@ namespace Renderer
         glfwTerminate();
         return 0;
     }
+
+
 }
 
 
