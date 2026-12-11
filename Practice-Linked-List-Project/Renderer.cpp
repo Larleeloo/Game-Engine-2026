@@ -110,7 +110,7 @@ namespace Renderer
         glDeleteShader(frag_shader);
 
         unsigned int VAO, VBO;
-        glGenVertexArrays(1, &VAO);
+        glGenVertexArrays(1, &VAO); 
         glGenBuffers(1, &VBO);
 
         glBindVertexArray(VAO);
