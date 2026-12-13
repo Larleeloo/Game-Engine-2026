@@ -12,7 +12,8 @@ int main()
     std::cout << "Hello Larson!\n";
     std::cout << "Another, commit!\n";
 
-    return Renderer::run();
+    Renderer::Renderer engine;
+    return engine.run();
 
 }
 

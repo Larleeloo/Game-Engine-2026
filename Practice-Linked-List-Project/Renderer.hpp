@@ -3,6 +3,7 @@
 
 #include <GLFW/glfw3.h>
 #include <tuple>
+#include <vector>
 
 enum RENDER_ERROR
 {
@@ -16,8 +17,27 @@ typedef enum RENDER_ERROR R_ERROR_t;
 
 namespace Renderer
 {
-	int run();
-	std::tuple<GLFWwindow*, R_ERROR_t> init_window();
+
+	class Renderer
+	{
+
+	private:
+
+		unsigned int VertexArrayObjects[5];
+		unsigned int VertexBufferObjects[5] = {}; //Reserve 5 VBOs
+
+		std::tuple<GLFWwindow*, R_ERROR_t> InitWindow();
+		void InitGraphicsBuffers();
+		
+
+	public:
+
+		Renderer();
+		int run();
+		
+
+	};
+
 };
 
 #endif // !RENDERER_H

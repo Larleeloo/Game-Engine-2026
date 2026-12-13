@@ -11,7 +11,25 @@
 namespace Renderer
 {
 
-    const char* vert_shader_src =
+    float verts[] = {
+
+    0.5f,  0.5f, 0.0f,
+    0.5f, -0.5f, 0.0f,
+    -0.5f, -0.5f, 0.0f,
+    -0.5f,  0.5f, 0.0f
+
+
+
+    };
+
+    unsigned int indices[] = {
+
+        0, 1, 3,
+        1, 2, 3
+
+    };
+
+    const char* VertShaderSrc =
         "#version 330 core\n"
         "layout (location = 0) in vec3 aPos;\n"
         "void main()\n"
@@ -20,7 +38,7 @@ namespace Renderer
         "}\0";
 
 
-    const char* frag_shader_src =
+    const char* FragShaderSrc =
         "#version 330 core\n"
         "out vec4 frag_color;\n"
         "void main()\n"
@@ -34,7 +52,42 @@ namespace Renderer
         glViewport(0, 0, width, height);
     }
 
-    std::tuple<GLFWwindow*, R_ERROR_t> init_window()
+    Renderer::Renderer()
+    {
+    
+    }
+
+    void Renderer::InitGraphicsBuffers()
+    {
+
+        for (int i = 0; i < std::size(VertexBufferObjects); i++)
+        {
+
+            glGenVertexArrays(1, &VertexArrayObjects[i]);
+            glBindVertexArray(VertexArrayObjects[i]);
+
+            glGenBuffers(1, &VertexBufferObjects[i]);
+            glBindBuffer(GL_ARRAY_BUFFER, VertexBufferObjects[i]);
+            glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW); //Load vertices into VBO
+
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+            glEnableVertexAttribArray(0);
+
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            glBindVertexArray(0);
+
+        }
+       
+        unsigned int EBO;
+        glGenBuffers(1, &EBO);
+        glBindVertexArray(VertexArrayObjects[1]);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO); // Do not unbind an EBO while a VAO is active, otherwise will error
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+        glBindVertexArray(0);
+
+    }
+
+    std::tuple<GLFWwindow*, R_ERROR_t> Renderer::InitWindow()
     {
 
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -62,85 +115,48 @@ namespace Renderer
         return { window, E_SUCCESS };
     }
 
-    int run()
+    int Renderer::run()
     {
 
-        if(!glfwInit()) return E_GLFW_INIT; //glfwInit could fail, return error code -3
+        if (!glfwInit()) return E_GLFW_INIT; //glfwInit could fail, return error code -3
 
-        std::tuple<GLFWwindow*, int> res = init_window(); // Create main window and return errors 
+        std::tuple<GLFWwindow*, int> res = InitWindow(); // Create main window and return errors 
         GLFWwindow* window = std::get<0>(res);
         if (window == NULL) return std::get<1>(res);
 
-
-        float verts[] = {
-
-            0.5f,  0.5f, 0.0f,
-            0.5f, -0.5f, 0.0f,
-           -0.5f, -0.5f, 0.0f,
-           -0.5f,  0.5f, 0.0f
-
-
-
-        };
-
-        unsigned int indices[] = {
-
-            0, 1, 3,
-            1, 2, 3
-
-        };
-
-        // Setup shaders, compile and link
-        unsigned int vert_shader;
-        vert_shader = glCreateShader(GL_VERTEX_SHADER);
-        glShaderSource(vert_shader, 1, &vert_shader_src, NULL);
-        glCompileShader(vert_shader);
-
-        int sucess;
-        glGetShaderiv(vert_shader, GL_COMPILE_STATUS, &sucess);
-        if (!sucess) std::cout << "Vert shader compilation failed" << std::endl;
-
-        unsigned int frag_shader;
-        frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
-        glShaderSource(frag_shader, 1, &frag_shader_src, NULL);
-        glCompileShader(frag_shader);
-
-        glGetShaderiv(frag_shader, GL_COMPILE_STATUS, &sucess);
-        if (!sucess) std::cout << "Frag shader compilation failed" << std::endl;
-
-        unsigned int shader_prg;
-        shader_prg = glCreateProgram();
-        glAttachShader(shader_prg, vert_shader);
-        glAttachShader(shader_prg, frag_shader);
-        glLinkProgram(shader_prg);
-
-        glGetProgramiv(shader_prg, GL_LINK_STATUS, &sucess);
-        if (!sucess) std::cout << "shader link failed" << std::endl;
-
-        glDeleteShader(vert_shader);
-        glDeleteShader(frag_shader);
-
-        GLenum err;
-        unsigned int VAO, VBO, EBO;
-        glGenVertexArrays(1, &VAO); 
-        glGenBuffers(1, &VBO);
-        glGenBuffers(1, &EBO);
-
-        glBindVertexArray(VAO);
-
-        glBindBuffer(GL_ARRAY_BUFFER, VBO);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW); //Load vertices into VBO
-        
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO); // Do not unbind an EBO while a VAO is active, otherwise will error
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-        glEnableVertexAttribArray(0);
-
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
-        glBindVertexArray(0);
+        InitGraphicsBuffers();
 
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+
+        // Setup shaders, compile and link
+        unsigned int VertShader;
+        VertShader = glCreateShader(GL_VERTEX_SHADER);
+        glShaderSource(VertShader, 1, &VertShaderSrc, NULL);
+        glCompileShader(VertShader);
+
+        int sucess;
+        glGetShaderiv(VertShader, GL_COMPILE_STATUS, &sucess);
+        if (!sucess) std::cout << "Vert shader compilation failed" << std::endl;
+
+        unsigned int FragShader;
+        FragShader = glCreateShader(GL_FRAGMENT_SHADER);
+        glShaderSource(FragShader, 1, &FragShaderSrc, NULL);
+        glCompileShader(FragShader);
+
+        glGetShaderiv(FragShader, GL_COMPILE_STATUS, &sucess);
+        if (!sucess) std::cout << "Frag shader compilation failed" << std::endl;
+
+        unsigned int ShaderPrg;
+        ShaderPrg = glCreateProgram();
+        glAttachShader(ShaderPrg, VertShader);
+        glAttachShader(ShaderPrg, FragShader);
+        glLinkProgram(ShaderPrg);
+
+        glGetProgramiv(ShaderPrg, GL_LINK_STATUS, &sucess);
+        if (!sucess) std::cout << "shader link failed" << std::endl;
+
+        glDeleteShader(VertShader);
+        glDeleteShader(FragShader);
 
         // ------ START OF LOOP ------ //
 
@@ -154,8 +170,8 @@ namespace Renderer
             glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
 
-            glUseProgram(shader_prg);
-            glBindVertexArray(VAO);
+            glUseProgram(ShaderPrg);
+            glBindVertexArray(VertexArrayObjects[1]);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             glBindVertexArray(0);
 
@@ -163,7 +179,7 @@ namespace Renderer
 
             glfwSwapBuffers(window);
             glfwPollEvents();
-            
+
         }
 
         // ------ END OF LOOP ------ //
@@ -172,9 +188,9 @@ namespace Renderer
         return 0;
 
     }
+    
+};
 
-
-}
 
 
 
