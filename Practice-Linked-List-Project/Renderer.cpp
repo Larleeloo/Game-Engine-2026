@@ -6,6 +6,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <tuple>
+#include <chrono>
 
 // Using this as a testbed for now. Will need to refactor this at some point to make this more modular.
 namespace Renderer
@@ -13,12 +14,37 @@ namespace Renderer
 
     float verts[] = {
 
-    0.5f,  0.5f, 0.0f,
-    0.5f, -0.5f, 0.0f,
-    -0.5f, -0.5f, 0.0f,
-    -0.5f,  0.5f, 0.0f
+        -0.75f,  -0.25f, 0.0f,
+        -0.25f, -0.25f, 0.0f,
+        -0.5f, 0.25f, 0.0f,
 
+        0.75f,  -0.25f, 0.0f,
+        0.25f, -0.25f, 0.0f,
+        0.5f, 0.25f, 0.0f,
 
+    };
+
+    float vertsOne[] = {
+
+        
+        -0.25f,  -0.25f, 0.0f,
+         0.0f, 0.25f, 0.0f,
+        0.25f, -0.25f, 0.0f,
+        
+
+        /*
+        -0.75f,  -0.25f, 0.0f,
+        -0.25f, -0.25f, 0.0f,
+        -0.5f, 0.25f, 0.0f
+        */
+
+    };
+
+    float vertsTwo[] = {
+
+        0.75f,  -0.25f, 0.0f,
+        0.25f, -0.25f, 0.0f,
+        0.5f, 0.25f, 0.0f,
 
     };
 
@@ -68,7 +94,7 @@ namespace Renderer
 
             glGenBuffers(1, &VertexBufferObjects[i]);
             glBindBuffer(GL_ARRAY_BUFFER, VertexBufferObjects[i]);
-            glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW); //Load vertices into VBO
+            //glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW); //Load vertices into VBO
 
             glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
             glEnableVertexAttribArray(0);
@@ -77,13 +103,23 @@ namespace Renderer
             glBindVertexArray(0);
 
         }
-       
+
+        glBindBuffer(GL_ARRAY_BUFFER, VertexBufferObjects[0]);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(vertsOne), vertsOne, GL_DYNAMIC_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+        glBindBuffer(GL_ARRAY_BUFFER, VertexBufferObjects[1]);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(vertsTwo), vertsTwo, GL_STATIC_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        
+        /*
         unsigned int EBO;
         glGenBuffers(1, &EBO);
         glBindVertexArray(VertexArrayObjects[1]);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO); // Do not unbind an EBO while a VAO is active, otherwise will error
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
         glBindVertexArray(0);
+        */
 
     }
 
@@ -126,7 +162,7 @@ namespace Renderer
 
         InitGraphicsBuffers();
 
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
         // Setup shaders, compile and link
         unsigned int VertShader;
@@ -158,10 +194,50 @@ namespace Renderer
         glDeleteShader(VertShader);
         glDeleteShader(FragShader);
 
+        std::chrono::high_resolution_clock clock;
+        std::chrono::time_point<std::chrono::high_resolution_clock> start;
+        std::chrono::time_point<std::chrono::high_resolution_clock> end;
+        bool startTimer = false;
+
         // ------ START OF LOOP ------ //
 
         while (!glfwWindowShouldClose(window))
         {
+
+            int elapsedTime;
+
+            if (!startTimer) {
+                start = clock.now();
+                startTimer = true;
+                elapsedTime = 0;
+            } 
+            else 
+            {
+
+                // This could be it's own function
+                end = clock.now();
+                auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+                std::cout << elapsed.count() << std::endl;
+                elapsedTime = elapsed.count();
+                start = clock.now();
+            }
+
+            
+            for (int i = 0; i < std::size(vertsOne); i += 3)
+            {
+                
+                vertsOne[i] = ((vertsOne[i] * (std::cos(2 * 3.14 * 60 * (elapsedTime * (.00000001))))) + 
+                                (vertsOne[i + 1] * (-1*std::sin(2 * 3.14 * 60 * (elapsedTime * (.00000001))))));
+                vertsOne[i+1] = ((vertsOne[i] * (std::sin(2 * 3.14 * 60 * (elapsedTime * (.00000001))))) +
+                                (vertsOne[i + 1] * (std::cos(2 * 3.14 * 60 * (elapsedTime * (.00000001))))));
+
+            }
+            
+
+            glBindBuffer(GL_ARRAY_BUFFER, VertexBufferObjects[0]);
+            glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertsOne), vertsOne);
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            
             if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
             {
                 glfwSetWindowShouldClose(window, true);
@@ -171,14 +247,21 @@ namespace Renderer
             glClear(GL_COLOR_BUFFER_BIT);
 
             glUseProgram(ShaderPrg);
+
+            glBindVertexArray(VertexArrayObjects[0]);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+
             glBindVertexArray(VertexArrayObjects[1]);
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+
             glBindVertexArray(0);
 
-            // glDrawArrays(GL_TRIANGLES, 0, 3);
+            //glDrawArrays(GL_TRIANGLES, 0, 3);
 
             glfwSwapBuffers(window);
             glfwPollEvents();
+
+            
 
         }
 
