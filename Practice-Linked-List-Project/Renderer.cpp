@@ -5,12 +5,20 @@
 #include <iostream>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-#include <tuple>
-#include <chrono>
+//#include <tuple>
+//#include <chrono>
 
 // Using this as a testbed for now. Will need to refactor this at some point to make this more modular.
 namespace Renderer
 {
+
+
+    void fb_size_callback(GLFWwindow* window, int width, int height)
+    {
+        glViewport(0, 0, width, height);
+    }
+
+#pragma region VARIABLES FOR TESTING
 
     float verts[] = {
 
@@ -26,11 +34,11 @@ namespace Renderer
 
     float vertsOne[] = {
 
-        
+
         -0.25f,  -0.25f, 0.0f,
-         0.0f, 0.25f, 0.0f,
+            0.0f, 0.25f, 0.0f,
         0.25f, -0.25f, 0.0f,
-        
+
 
         /*
         -0.75f,  -0.25f, 0.0f,
@@ -72,11 +80,7 @@ namespace Renderer
         "frag_color = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
         "}\0";
 
-
-    void fb_size_callback(GLFWwindow* window, int width, int height)
-    {
-        glViewport(0, 0, width, height);
-    }
+#pragma endregion
 
     Renderer::Renderer()
     {
@@ -162,7 +166,7 @@ namespace Renderer
 
         InitGraphicsBuffers();
 
-        //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
         // Setup shaders, compile and link
         unsigned int VertShader;
@@ -194,9 +198,9 @@ namespace Renderer
         glDeleteShader(VertShader);
         glDeleteShader(FragShader);
 
-        std::chrono::high_resolution_clock clock;
-        std::chrono::time_point<std::chrono::high_resolution_clock> start;
-        std::chrono::time_point<std::chrono::high_resolution_clock> end;
+
+        // Setting up some clock stuff
+
         bool startTimer = false;
 
         // ------ START OF LOOP ------ //
@@ -204,6 +208,8 @@ namespace Renderer
         while (!glfwWindowShouldClose(window))
         {
 
+
+            //#TODO - Make a function for getting elapsed time;
             int elapsedTime;
 
             if (!startTimer) {
@@ -213,8 +219,6 @@ namespace Renderer
             } 
             else 
             {
-
-                // This could be it's own function
                 end = clock.now();
                 auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
                 std::cout << elapsed.count() << std::endl;
@@ -222,14 +226,19 @@ namespace Renderer
                 start = clock.now();
             }
 
-            
+            // Make triangle spin by rotating the vertices about origin
             for (int i = 0; i < std::size(vertsOne); i += 3)
             {
                 
-                vertsOne[i] = ((vertsOne[i] * (std::cos(2 * 3.14 * 60 * (elapsedTime * (.00000001))))) + 
-                                (vertsOne[i + 1] * (-1*std::sin(2 * 3.14 * 60 * (elapsedTime * (.00000001))))));
-                vertsOne[i+1] = ((vertsOne[i] * (std::sin(2 * 3.14 * 60 * (elapsedTime * (.00000001))))) +
-                                (vertsOne[i + 1] * (std::cos(2 * 3.14 * 60 * (elapsedTime * (.00000001))))));
+                auto tempX = (vertsOne[i] * (std::cos(2 * 3.14 * 10 * (elapsedTime * .0000001)))) +
+                             (vertsOne[i + 1] * (-1 * std::sin(2 * 3.14 * 10 * (elapsedTime * .0000001))));
+
+                auto tempY = (vertsOne[i] * (std::sin(2 * 3.14 * 10 * (elapsedTime * .0000001)))) +
+                             (vertsOne[i + 1] * (std::cos(2 * 3.14 * 10 * (elapsedTime * .0000001))));
+
+                vertsOne[i] = tempX;
+
+                vertsOne[i + 1] = tempY;
 
             }
             
@@ -248,9 +257,11 @@ namespace Renderer
 
             glUseProgram(ShaderPrg);
 
+            // Draw rotating triangle here
             glBindVertexArray(VertexArrayObjects[0]);
             glDrawArrays(GL_TRIANGLES, 0, 3);
 
+            // Draw static triangle here
             glBindVertexArray(VertexArrayObjects[1]);
             glDrawArrays(GL_TRIANGLES, 0, 3);
 

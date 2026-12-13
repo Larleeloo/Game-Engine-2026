@@ -3,7 +3,7 @@
 
 #include <GLFW/glfw3.h>
 #include <tuple>
-#include <vector>
+#include <chrono>
 
 enum RENDER_ERROR
 {
@@ -25,6 +25,10 @@ namespace Renderer
 
 		unsigned int VertexArrayObjects[5];
 		unsigned int VertexBufferObjects[5] = {}; //Reserve 5 VBOs
+
+		std::chrono::high_resolution_clock clock;
+		std::chrono::time_point<std::chrono::high_resolution_clock> start;
+		std::chrono::time_point<std::chrono::high_resolution_clock> end;
 
 		std::tuple<GLFWwindow*, R_ERROR_t> InitWindow();
 		void InitGraphicsBuffers();
